@@ -259,6 +259,13 @@ class GPT(nn.Module):
 
         return logits, loss
 
+
+def count_parameters(model: nn.Module) -> int:
+    """
+    Calculate the total number of trainable parameters in the model.
+    """
+    return sum(p.numel() for p in model.parameters() if p.requires_grad)
+
 # -----------------------------------------------------------------------------
 # Our own simple Distributed Data Loader
 
@@ -411,6 +418,10 @@ model = torch.compile(model)
 model = DDP(model, device_ids=[ddp_local_rank])
 raw_model = model.module # always contains the "raw" unwrapped model
 ctx = torch.amp.autocast(device_type='cuda', dtype=torch.bfloat16)
+
+if master_process:
+    total_params = count_parameters(raw_model)
+    print(f"model parameters (trainable): {total_params:,}")
 
 # init the optimizer(s)
 optim_groups = [{
